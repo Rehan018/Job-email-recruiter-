@@ -10,8 +10,8 @@ USER_DATA_DIR = os.path.expanduser("~/.config/google-chrome/Default") # Adjust a
 
 # Sender Info
 # Sender Info
-SENDER_EMAIL = "rehanalam5090@gmail.com"
-GMAIL_APP_PASSWORD = "rngmaypdgqyakyit"
+SENDER_EMAIL = "put your email here "
+GMAIL_APP_PASSWORD = "put your password here 16 digit"
 
 # Search Settings
 MAX_SEARCH_RESULTS = 3
