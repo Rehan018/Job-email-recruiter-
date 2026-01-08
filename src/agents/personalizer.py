@@ -39,7 +39,7 @@ def personalizer_node(state: AgentState) -> AgentState:
     # Load Template
     template_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'config', 'email_template.txt') # relative to src/agents
     # Adjust path if needed or hardcode absolute for prototype
-    template_path = "/home/rehan/Videos/email-agent/config/email_template.txt"
+    template_path = "./config/email_template.txt"
     
     base_template = ""
     if os.path.exists(template_path):
