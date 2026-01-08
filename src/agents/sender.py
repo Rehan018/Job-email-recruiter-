@@ -5,7 +5,7 @@ from email.mime.base import MIMEBase
 from email import encoders
 import os
 from src.state import AgentState
-from config.settings import SENDER_EMAIL, GMAIL_APP_PASSWORD
+from config.settings import SENDER_EMAIL, GMAIL_APP_PASSWORD, SMTP_TIMEOUT
 
 # You need to set this in config/settings.py or as environment variable
 # Generate at: https://myaccount.google.com/apppasswords
@@ -58,7 +58,7 @@ def sender_node(state: AgentState) -> AgentState:
         
         # Send via Gmail SMTP
         print(f"Connecting to Gmail SMTP...")
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as server:
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=SMTP_TIMEOUT) as server:
             server.login(SENDER_EMAIL, GMAIL_APP_PASSWORD)
             server.send_message(msg)
         

@@ -1,10 +1,10 @@
 from langchain_ollama import ChatOllama
 from src.state import AgentState
-from config.settings import WRITER_MODEL
+from config.settings import WRITER_MODEL, OLLAMA_BASE_URL
 import json
 import os
 
-llm = ChatOllama(model=WRITER_MODEL)
+llm = ChatOllama(model=WRITER_MODEL, base_url=OLLAMA_BASE_URL)
 
 def validate_email(email_data):
     """Checks for common quality issues in the drafted email."""

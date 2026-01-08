@@ -1,11 +1,11 @@
 from langchain_ollama import ChatOllama
 from src.state import AgentState
 from src.tools.search import search_company_careers, search_recruiter_email
-from config.settings import RESEARCH_MODEL
+from config.settings import RESEARCH_MODEL, OLLAMA_BASE_URL, PLAYWRIGHT_TIMEOUT
 import json
 import re
 
-llm = ChatOllama(model=RESEARCH_MODEL)
+llm = ChatOllama(model=RESEARCH_MODEL, base_url=OLLAMA_BASE_URL)
 
 def researcher_node(state: AgentState) -> AgentState:
     print(f"--- RESEARCHING: {state['company_name']} ---")
@@ -35,7 +35,7 @@ def researcher_node(state: AgentState) -> AgentState:
                     browser = p.chromium.launch(headless=True)
                     page = browser.new_page()
                     try:
-                        page.goto(target_url, timeout=30000, wait_until="domcontentloaded")
+                        page.goto(target_url, timeout=PLAYWRIGHT_TIMEOUT, wait_until="domcontentloaded")
                         full_page_content = page.inner_text("body")[:4000] # Cap at 4k chars to fit context
                     except Exception as e:
                         print(f"   -> Scraping failed: {e}")

@@ -151,7 +151,7 @@ Add your resume to `data/resume.pdf`.
 ### 5. Run the Agent
 
 ```bash
-python main.py
+ PYTHONPATH=. ./venv/bin/python src/supervisor.py
 ```
 
 The supervisor will:

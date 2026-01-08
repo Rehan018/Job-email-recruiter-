@@ -1,8 +1,9 @@
 import os
 
-# Ollama Models
-RESEARCH_MODEL = "llama3.1:latest"  # Usage availability check passed
-WRITER_MODEL = "llama3.1:latest"    # Usage availability check passed
+# Ollama Configuration
+OLLAMA_BASE_URL = "http://localhost:11434"  # Use local Ollama instance
+RESEARCH_MODEL = "llama3.1:latest"  # Local available model (8B)
+WRITER_MODEL = "llama3.1:latest"    # Local available model (8B)
 
 # Browser Settings
 HEADLESS = False  # Set to True for production
@@ -15,6 +16,11 @@ GMAIL_APP_PASSWORD = "put your password here 16 digit"
 
 # Search Settings
 MAX_SEARCH_RESULTS = 3
+
+# Timeout Settings (in milliseconds for Playwright, seconds for SMTP)
+# Increased from 30s to 60s to handle high-latency networks (150-200ms latency)
+PLAYWRIGHT_TIMEOUT = 60000  # Browser page load timeout
+SMTP_TIMEOUT = 30  # SMTP connection timeout in seconds
 
 # Paths
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
