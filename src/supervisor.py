@@ -26,7 +26,7 @@ workflow.add_edge("sender", END)
 # Compile
 app = workflow.compile(interrupt_before=["sender"])
 
-def process_single_company(company, email, resume_text, resume_path):
+def process_single_company(company, email, resume_text, resume_path, role, location, experience):
     # Check for duplicates
     if was_email_sent(company, email):
         logger.warning(f"SKIPPING {company}: Email already sent to {email}")
@@ -38,13 +38,18 @@ def process_single_company(company, email, resume_text, resume_path):
     print(f"PROCESSING: {company} ({email})")
     print(f"{'#'*60}")
     
+    # Construct unified query for researcher
+    job_query = f"{role} {location}"
+    
     initial_state = {
         "company_name": company,
-        "job_role_query": "Generative AI Engineer India", # Added India for location targeting
+        "job_role_query": job_query, 
         "recruiter_email": email,
         "resume_text": resume_text,
         "resume_path": resume_path,
-        "status": "start"
+        "status": "start",
+        # Pass context to personalizer via state if needed, or just embed in resume analysis
+        "candidate_experience": experience 
     }
 
     for event in app.stream(initial_state):
@@ -63,6 +68,16 @@ def process_single_company(company, email, resume_text, resume_path):
                 print("." * 40)
                 print(draft.get('body'))
                 print("-" * 40)
+                
+                li_note = value.get('linkedin_note')
+                recruiter_url = value.get('recruiter_linkedin', 'N/A')
+                
+                if li_note:
+                    print(f"\n🔗 LINKEDIN ACTION:")
+                    print(f"   Target Profile: {recruiter_url}")
+                    print(f"   Connection Note ({len(li_note)} chars):")
+                    print(f'   "{li_note}"')
+                    print("-" * 40)
                 
                 if issues:
                     print("\n⚠️  QUALITY WARNINGS:")
@@ -113,12 +128,21 @@ if __name__ == "__main__":
         print("No targets csv found. Using mock.")
         targets = [{"Company": "Anthropic", "Email": "jobs@anthropic.com"}]
 
-    # 3. Loop
-    print(f"Found {len(targets)} companies to process.")
+    # 3. Interactive Configuration
+    print("\n--- 🎯 JOB OUTREACH CONFIGURATION ---")
+    user_role = input("Enter Target Job Role (e.g., AI Engineer): ").strip() or "Generative AI Engineer"
+    user_location = input("Enter Target Location (e.g., India, Remote): ").strip() or "India"
+    user_experience = input("Enter Your Years of Experience (e.g., 2): ").strip() or "1.8"
+    
+    # 4. Loop
+    print(f"\nFound {len(targets)} companies to process.")
     for target in targets:
         process_single_company(
             company=target['Company'], 
             email=target['Email'], 
             resume_text=resume_text, 
-            resume_path=resume_path
+            resume_path=resume_path,
+            role=user_role,
+            location=user_location,
+            experience=user_experience
         )

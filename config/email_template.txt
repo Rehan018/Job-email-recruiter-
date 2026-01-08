@@ -1,11 +1,15 @@
+Subject: Application for {role} - Job ID: {job_id}
+
 Dear Hiring Team,
 
-I am writing to express my interest in the {role} position at {company}.
+I am writing to express my strong interest in the {role} position at {company}.
 
-My background in {key_skills} makes me a strong candidate.
+With deep expertise in {key_skills}, I have built and deployed scalable Generative AI systems that drive real business impact. My recent work includes:
 {achievements}
 
-I have attached my resume.
+I am particularly excited about {company}'s initiatives in AI and believe my background in LLM fine-tuning and RAG architectures would be a strong addition to your engineering team.
 
-Best,
+My resume is attached for your review. I look forward to the possibility of discussing how I can contribute to {company}'s success.
+
+Best regards,
 {candidate_name}

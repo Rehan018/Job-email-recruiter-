@@ -74,11 +74,15 @@ def personalizer_node(state: AgentState) -> AgentState:
     7. IF a Job URL is found (not N/A), YOU MUST include it in the body for reference.
     8. DO NOT use placeholders like [Your Name] or [Hiring Manager] if you can find the name, otherwise use "Hiring Team".
     9. Use the Candidate's actual name in the signature.
+    10. GENERATE A LINKEDIN NOTE: Write a short connection request (< 300 chars) for the recruiter.
+        - "Hi [Name], I'm a Gen AI Engineer..."
+        - Mention the specific role.
     
     Return valid JSON:
     {{
         "subject": "...",
-        "body": "Dear Hiring Team,\\n\\nI am writing..."
+        "body": "Dear Hiring Team,\\n\\nI am writing...",
+        "linkedin_note": "Hi [Name], I recently applied..."
     }}
     """
     
@@ -107,18 +111,20 @@ def personalizer_node(state: AgentState) -> AgentState:
                     import re
                     subject_match = re.search(r'"subject":\s*"(.*?)"', json_str, re.IGNORECASE)
                     body_match = re.search(r'"body":\s*"(.*?)"', json_str, re.DOTALL | re.IGNORECASE)
+                    li_match = re.search(r'"linkedin_note":\s*"(.*?)"', json_str, re.DOTALL | re.IGNORECASE)
                     
                     s_val = subject_match.group(1) if subject_match else "Error parsing subject"
                     b_val = body_match.group(1) if body_match else email_content
+                    l_val = li_match.group(1) if li_match else ""
                     
                     # Clean up body if it captured closing quote/brace by accident due to DOTALL
                     # A simple heuristic: if it ends with "}", chop it
                     if b_val.strip().endswith('"}'): 
                          b_val = b_val.strip()[:-2]
                     
-                    email_json = {"subject": s_val, "body": b_val}
+                    email_json = {"subject": s_val, "body": b_val, "linkedin_note": l_val}
         else:
-             email_json = {"subject": "No JSON found", "body": email_content}
+             email_json = {"subject": "No JSON found", "body": email_content, "linkedin_note": ""}
 
         # Run Validation
         validation_issues = validate_email(email_json)
@@ -129,6 +135,7 @@ def personalizer_node(state: AgentState) -> AgentState:
                 **email_json, 
                 "validation_issues": validation_issues
             },
+            "linkedin_note": email_json.get('linkedin_note', ''),
             "status": "reviewing"
         }
     except Exception as e:

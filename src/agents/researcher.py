@@ -55,17 +55,23 @@ def researcher_node(state: AgentState) -> AgentState:
     {combined_content}
     
     INSTRUCTIONS:
-    1. Analyze the context.
-    2. Does this look like a legitimate job opening?
-    3. Determine the Specific Job ID (look for "Req ID", "Job ID", "Reference Code").
-    4. Determine the specific Apply URL (use the visited URL if valid).
+    1. Analyze the context (Search Snippets + Page Content).
+    2. VALIDATION: Does this look like a legitimate, currently open job for a "Generative AI/ML Engineer"?
+       - If it's just a general career page with no specific AI job listed, return "job_id": "N/A".
+       - If the location is clearly mentioned as NOT in "India" (and the query asked for India), note that or skip.
+    3. EXTRACTION:
+       - **Job ID**: Look for "Req ID", "Job ID", "Reference Code" (e.g., "R12345", "2024-123"). 
+         - If found, extract it exactly.
+       - **Apply URL**: Use the direct visited URL if it's the specific job page.
+       - **Skills**: Extract 3-4 key tech skills mentioned (e.g., "Python", "PyTorch", "LLM", "RAG").
     
     Return valid JSON:
     {{
         "job_summary": "...",
-        "job_id": "...",  # e.g. "12345" or "N/A"
-        "job_url": "...",  # e.g. https://...
-        "job_title": "..."
+        "job_id": "...",  # e.g. "R-12345" or "N/A"
+        "job_url": "...",  # e.g. https://careers.google.com/jobs/...
+        "job_title": "...",
+        "location_match": "yes/no/unknown"
     }}
     """
     
@@ -91,11 +97,16 @@ def researcher_node(state: AgentState) -> AgentState:
         print(f"Research Error: {e}")
         return {**state, "error": str(e), "status": "failed_research"}
 
+    # 4. Find Recruiter LinkedIn (Parallel-ish)
+    from src.tools.search import find_recruiter_linkedin
+    recruiter_url = find_recruiter_linkedin(company, "India") # Defaulting to India or extract from query
+    
     return {
         **state,
         "job_description": research_summary,
         "job_id": job_id,
         "job_url": job_url,
+        "recruiter_linkedin": recruiter_url,
         "research_data": {"search_raw": search_results_json},
         "status": "drafting"
     }

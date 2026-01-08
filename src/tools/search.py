@@ -35,3 +35,19 @@ def search_recruiter_email(company: str) -> str:
         return json.dumps([])
 
     return json.dumps(results, indent=2)
+
+def find_recruiter_linkedin(company: str, location: str = "India") -> str:
+    """Searches for the LinkedIn profile of a Talent Acquisition person."""
+    query = f"site:linkedin.com/in/ {company} technical recruiter talent acquisition {location}"
+    print(f"Searching for Recruiter: {query}")
+    
+    try:
+        ddgs = DDGS()
+        # Get top 1 result
+        results = list(ddgs.text(query, max_results=1))
+        if results:
+            return results[0].get('href', 'N/A')
+    except Exception as e:
+        print(f"LinkedIn search error: {e}")
+    
+    return "N/A"

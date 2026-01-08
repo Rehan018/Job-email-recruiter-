@@ -11,7 +11,7 @@ USER_DATA_DIR = os.path.expanduser("~/.config/google-chrome/Default") # Adjust a
 
 # Sender Info
 # Sender Info
-SENDER_EMAIL = "put your email here "
+SENDER_EMAIL = "put your emrail "
 GMAIL_APP_PASSWORD = "put your password here 16 digit"
 
 # Search Settings
