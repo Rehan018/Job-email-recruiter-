@@ -1,0 +1,10 @@
+langchain
+langchain-ollama
+langgraph
+playwright
+beautifulsoup4
+ddgs
+pydantic
+rich
+pypdf
+python-dotenv

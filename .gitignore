@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+*.db
+*.log
+.env
+.DS_Store
+data/agent_history.db
+data/job_outreach.db

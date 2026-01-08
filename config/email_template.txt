@@ -1,0 +1,11 @@
+Dear Hiring Team,
+
+I am writing to express my interest in the {role} position at {company}.
+
+My background in {key_skills} makes me a strong candidate.
+{achievements}
+
+I have attached my resume.
+
+Best,
+{candidate_name}

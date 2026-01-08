@@ -1,0 +1,206 @@
+# AI-Based Autonomous Job Outreach Agent System Design
+
+This document outlines the architecture, design, and implementation plan for an autonomous agent system that automates job outreach via email.
+
+## 1. System Architecture
+
+The system follows a **Hierarchical Agent Pattern** where a "Supervisor" or "Manager" agent orchestrates specialized sub-agents.
+
+```mermaid
+graph TD
+    User[User Inputs: Resume, Company List, Templates] --> Supervisor
+    Supervisor[Orchestrator Agent]
+    
+    subgraph "Agent Swarm"
+        Researcher[Researcher Agent]
+        Personalizer[Personalization Agent]
+        Sender[Outreach Agent]
+    end
+    
+    Supervisor -->|Task: Analyze Company| Researcher
+    Researcher -->|Tools: Web Search, Scrape| Internet((Internet))
+    Researcher -->|Job Data & Email| Supervisor
+    
+    Supervisor -->|Task: Draft Email| Personalizer
+    Personalizer -->|LLM: Match Resume + JD| LLM((LLM Provider))
+    Personalizer -->|Drafted Email| Supervisor
+    
+    Supervisor -->|Task: Send Email| Sender
+    Sender -->|Tools: Playwright Browser| Gmail((Gmail Interface))
+    
+    Supervisor -->|Log Result| Database[(Log/Report)]
+```
+
+## 2. Technology Stack
+
+*   **Core Language:** Python 3.10+
+*   **Agent Framework:** **LangGraph** (Recommended for stateful, cyclical workflows) or **CrewAI** (Good alternative for simpler flows).
+    *   *Why LangGraph?* It offers fine-grained control over state and graph cycles (e.g., retrying a search if it fails, or asking for human help).
+*   **Browser Automation:** **Playwright** (Python)
+    *   *Why?* Faster, more reliable, and better at handling modern web apps than Selenium. Supports reusing existing browser contexts (critical for "already logged in" requirement).
+*   **LLM Integration:** **LangChain** / **LiteLLM**
+    *   *Models:* GPT-4o or Claude 3.5 Sonnet (Best for reasoning and writing).
+*   **Data Validation:** Pydantic
+*   **Logging:** Python standard `logging` + Rich (for console output).
+
+## 3. Agent Breakdown
+
+### A. Supervisor Agent (The Brain)
+*   **Role:** Manages the state, handles errors, and ensures the pipeline moves from Research -> Personalization -> Sending.
+*   **Inputs:** Company List, Resume.
+*   **Outputs:** Final status report.
+
+### B. Researcher Agent
+*   **Role:** Finds the careers page, identifies relevant roles, and digs for contact info.
+*   **Tools:**
+    *   `GoogleSearchTool`: Search "Company Name careers", "Company Name HR email".
+    *   `PageScraperTool`: Extract text from job pages.
+*   **Goal:** Return a `JobDetails` object (Role Title, JD Summary, Recruiter Email/Name).
+
+### C. Personalization Agent
+*   **Role:** Crafts the perfect email.
+*   **Tools:** None (Pure LLM).
+*   **Process:**
+    1.  Analyze `Resume` vs `Job Description`.
+    2.  Identify top 3 matching skills.
+    3.  Fill slots in `Base Email Template` and `Subject Line Template`.
+*   **Goal:** Return `EmailDraft` object (Subject, Body).
+
+### D. Outreach Agent (The Doer)
+*   **Role:** Physically sends the email using the browser.
+*   **Tools:**
+    *   `GmailBrowserTool`: Custom Playwright tool.
+*   **Process:**
+    1.  Launch Browser with User Data Dir (Persistent Context).
+    2.  Go to `mail.google.com`.
+    3.  Click "Compose".
+    4.  Fill "To", "Subject", "Body".
+    5.  Handle "Attach" (standard file upload dialog).
+    6.  Click "Send".
+
+## 4. Step-by-Step Execution Flow
+
+1.  **Initialization**:
+    *   Load Resume (parse text if PDF).
+    *   Load Company List (CSV/List).
+    *   Initialize Browser Context (connect to existing Chrome profile).
+
+2.  **Processing Loop (Per Company)**:
+    *   **Research Phase**:
+        *   Agent searches: `"{Company} careers {Job Role Keywords}"`.
+        *   Navigates to valid Job URL.
+        *   Extracts page content.
+        *   **LLM Check**: Does this job match my resume? (Score > 7/10).
+        *   *If Match*: Search for Recruiter Email (`"{Company} talent acquisition email"`).
+        *   *If No Match*: Log "No relevant roles found" and Skip.
+    
+    *   **Drafting Phase**:
+        *   LLM reads Resume + JD.
+        *   Generates "Hook" (e.g., "I saw you're looking for X...").
+        *   Generates Body based on template.
+    
+    *   **Sending Phase**:
+        *   Navigate to Gmail.
+        *   Paste email content (safest to avoid formatting issues).
+        *   Upload Resume attachment.
+        *   **Dry Run Check**: If `DRY_RUN=True`, save draft and don't send.
+        *   Else, Click Send.
+
+3.  **Reporting**:
+    *   Write status to `job_outreach_log.csv` (Company, Role, Email, Status).
+
+## 5. Sample Code Snippets
+
+### Architecture Setup (LangGraph)
+```python
+from typing import TypedDict, Annotated
+from langgraph.graph import StateGraph, END
+
+class AgentState(TypedDict):
+    company_name: str
+    job_details: dict
+    email_draft: dict
+    status: str
+
+def researcher(state: AgentState):
+    # Logic to search and extract job info
+    # ...
+    return {"job_details": found_job}
+
+def personalizer(state: AgentState):
+    # Logic to generate email
+    # ...
+    return {"email_draft": generated_draft}
+
+def sender(state: AgentState):
+    # Logic to send via Playwright
+    # ...
+    return {"status": "Sent"}
+
+workflow = StateGraph(AgentState)
+workflow.add_node("researcher", researcher)
+workflow.add_node("personalizer", personalizer)
+workflow.add_node("sender", sender)
+
+workflow.set_entry_point("researcher")
+workflow.add_edge("researcher", "personalizer")
+workflow.add_edge("personalizer", "sender")
+workflow.add_edge("sender", END)
+
+app = workflow.compile()
+```
+
+### Playwright Gmail Tool
+```python
+from playwright.sync_api import sync_playwright
+
+def send_email_via_gmail(to_email, subject, body, attachment_path):
+    with sync_playwright() as p:
+        # Connect to existing Chrome profile
+        browser = p.chromium.launch_persistent_context(
+            user_data_dir="/path/to/chrome/user_data",
+            headless=False
+        )
+        page = browser.new_page()
+        page.goto("https://mail.google.com")
+        
+        # Click Compose
+        page.click('div[text="Compose"]')
+        
+        # Fill Fields
+        page.fill('input[peoplekit-id]', to_email)
+        page.fill('input[name="subjectbox"]', subject)
+        page.fill('div[aria-label="Message Body"]', body)
+        
+        # Attachment
+        with page.expect_file_chooser() as fc_info:
+            page.click('div[aria-label="Attach files"]')
+        file_chooser = fc_info.value
+        file_chooser.set_files(attachment_path)
+        
+        # Send
+        page.click('div[aria-label*="Send"]', timeout=5000)
+```
+
+## 6. Pros & Cons
+
+| Feature | Pros | Cons |
+| :--- | :--- | :--- |
+| **Browser Automation (Gmail)** | Matches user requirement "already logged in"; bypasses API quotas; mimics human behavior. | Brittle (UI changes break selectors); Slow compared to API; Requires local machine execution (not easily serverless). |
+| **Agentic Framework** | Scalable; Handles improved logic (retries, distinct roles); Modular. | Added complexity vs. simple script; Higher token usage/cost. |
+| **LLM Personalization** | High quality, contextual emails; Higher response rate. | Cost per email; Risk of hallucination (needs strict prompting/human review). |
+
+## 7. Requirements & Prerequisites
+
+### Technical
+*   **Python 3.10+** installed.
+*   **Chrome Browser** installed.
+*   **Playwright**: `pip install playwright && playwright install chromium`.
+*   **LLM API Key**: OpenAI `OPENAI_API_KEY` or Anthropic `ANTHROPIC_API_KEY`.
+
+### User Setup
+1.  **Chrome Profile**: You must create a dedicated Chrome profile or identify your default one.
+    *   *Tip:* Run `chrome://version` in your browser to find the "Profile Path".
+2.  **Login**: Ensure you are logged into Gmail in that profile with "Remember me" checked.
+3.  **Resume**: Have your resume as a PDF.
+4.  **Targets**: A CSV file with column `Company`.
